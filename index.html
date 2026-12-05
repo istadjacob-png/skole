@@ -134,14 +134,16 @@ function renderHome(){
   const all=D.classes.flatMap(c=>c.tasks.map(t=>({t,c})));
   const up=all.filter(x=>!x.t.done&&x.t.date&&days(x.t.date)>=-1&&days(x.t.date)<=14).sort((a,b)=>a.t.date.localeCompare(b.t.date));
   const nod=all.filter(x=>!x.t.done&&!x.t.date);
+  const late=all.filter(x=>!x.t.done&&x.t.date&&days(x.t.date)<-1).sort((a,b)=>b.t.date.localeCompare(a.t.date));
   if(!D.classes.length){$('#app').innerHTML=`<section class="sec"><h2>Velkommen</h2><div class="list"><div class="empty">Ingen fag ennå. Trykk <b>Lagre / hent → Hent fra sikkerhetskopi</b> og velg <b>mine-fag.json</b>, eller legg til fag selv.</div></div><p class="note"><button class="pri" data-act="newclass">+ Nytt fag</button></p></section>`;return}
   $('#app').innerHTML=`
   <section class="sec"><h2>Neste 14 dager</h2><div class="list">${up.map(x=>taskRow(x.t,x.c,1)).join('')||'<div class="empty">Ingenting med dato de neste 14 dagene.</div>'}</div></section>
+  ${late.length?`<section class="sec"><h2 style="color:var(--red)">Forfalt – ikke levert (${late.length})</h2><div class="list">${late.map(x=>taskRow(x.t,x.c,1)).join('')}</div></section>`:''}
   ${nod.length?`<section class="sec"><h2>Mangler dato – sjekk i Teams</h2><div class="list">${nod.map(x=>taskRow(x.t,x.c,1)).join('')}</div></section>`:''}
   <section class="sec"><h2>Fagene mine (${D.classes.length})</h2><div class="grid">
-   ${D.classes.map(c=>{const n=c.tasks.filter(t=>!t.done&&t.date).sort((a,b)=>a.date.localeCompare(b.date))[0];const open=c.tasks.filter(t=>!t.done).length;const p=pct(c);
+   ${D.classes.map(c=>{const und=c.tasks.filter(t=>!t.done&&t.date).sort((a,b)=>a.date.localeCompare(b.date));const n=und.find(t=>days(t.date)>=-1);const lc=und.filter(t=>days(t.date)<-1).length;const open=c.tasks.filter(t=>!t.done).length;const p=pct(c);
     return `<button class="card" style="--c:${c.color}" data-act="open" data-c="${c.id}"><h3>${esc(c.name)}</h3>
-     <div class="nx">${n?`Neste: <b>${esc(n.title.slice(0,60))}</b> · ${fmt(n.date)}`:open?`${open} oppgave${open>1?'r':''} uten dato`:'Ingen frister'}</div>
+     ${lc?`<div class="nx" style="color:var(--red);font-weight:700">${lc} forfalt</div>`:''}<div class="nx">${n?`Neste: <b>${esc(n.title.slice(0,60))}</b> · ${fmt(n.date)}`:open?`${open} oppgave${open>1?'r':''} uten dato`:'Ingen frister'}</div>
      ${p!==null?`<div class="bar"><i style="width:${p}%"></i></div><div class="pc">Pensum ${p}% · ${c.topics.length} tema</div>`:'<div class="pc" style="margin-top:auto">Ingen pensum lagt inn</div>'}</button>`}).join('')}
    </div><p class="note"><button class="sm" data-act="newclass">+ Nytt fag</button></p></section>`;
 }
